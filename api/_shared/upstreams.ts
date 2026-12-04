@@ -7,7 +7,7 @@ declare const process: { env: Record<string, string | undefined> };
  * The active chain determines the environment prefix:
  *
  *   omachain-mainnet  → no prefix
- *   omachain-testnet  → preview.
+ *   omachain-testnet  → test.
  *   omachain-devnet   → dev.
  *
  * If a domain contains "localhost" or a port, it's used as-is with http://.
@@ -20,7 +20,13 @@ const CHAIN_PREFIX_MAP: Record<string, string> = {
 };
 
 function getActiveChainKey(): string {
-  return process.env.OMATRUST_ACTIVE_CHAIN ?? "omachain-testnet";
+  const chain = process.env.OMATRUST_ACTIVE_CHAIN;
+  if (!chain || !Object.prototype.hasOwnProperty.call(CHAIN_PREFIX_MAP, chain)) {
+    throw new Error(
+      "OMATRUST_ACTIVE_CHAIN must be explicitly set to omachain-mainnet, omachain-testnet, or omachain-devnet."
+    );
+  }
+  return chain;
 }
 
 function isLocalDomain(domain: string): boolean {
@@ -32,14 +38,14 @@ function isLocalDomain(domain: string): boolean {
 }
 
 export function buildServiceUrl(baseDomain: string): string {
+  const chain = getActiveChainKey();
   if (baseDomain.startsWith("http")) return baseDomain.replace(/\/+$/, "");
 
   if (isLocalDomain(baseDomain)) {
     return `http://${baseDomain}`.replace(/\/+$/, "");
   }
 
-  const chain = getActiveChainKey();
-  const prefix = CHAIN_PREFIX_MAP[chain] ?? "preview.";
+  const prefix = CHAIN_PREFIX_MAP[chain];
   return `https://${prefix}${baseDomain}`.replace(/\/+$/, "");
 }
 

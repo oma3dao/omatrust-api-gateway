@@ -4,6 +4,7 @@
   "private": true,
   "description": "API gateway for OMATrust services (Vercel serverless functions)",
   "scripts": {
+    "test": "node --test tests/*.test.cjs",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

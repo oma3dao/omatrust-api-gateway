@@ -20,13 +20,13 @@ Product subdomains (`registry.omatrust.org`, `reputation.omatrust.org`) are huma
 |---------------------------|---------------------------------------------------|--------|
 | `/v1/controller-witness`  | `registry.omatrust.org/api/controller-witness`    | POST   |
 | `/v1/verify-and-attest`   | `registry.omatrust.org/api/verify-and-attest`     | POST   |
-| `/v1/delegated-attest`    | `reputation.omatrust.org/api/eas/delegated-attest`| POST   |
-| `/v1/nonce`               | `reputation.omatrust.org/api/eas/nonce`           | GET    |
-| `/v1/trust-anchors`       | `preview.backend.omatrust.org/api/public/trust-anchors` | GET |
-| `/v1/artifact-trust`      | `preview.backend.omatrust.org/api/public/artifact-trust` | GET |
-| `/v1/controller-endpoint-confirm` | `preview.backend.omatrust.org/api/public/controller-endpoint-confirm` | GET |
-| `/v1/controller-confirm`  | `preview.backend.omatrust.org/api/public/controller-confirm` | GET |
-| `/v1/identity-resolve`    | `preview.backend.omatrust.org/api/public/identity-resolve` | POST |
+| `/v1/delegated-attest`    | `app.omatrust.org/api/eas/delegated-attest`| POST   |
+| `/v1/nonce`               | `app.omatrust.org/api/eas/nonce`           | GET    |
+| `/v1/trust-anchors`       | `backend.omatrust.org/api/public/trust-anchors` | GET |
+| `/v1/artifact-trust`      | `backend.omatrust.org/api/public/artifact-trust` | GET |
+| `/v1/controller-endpoint-confirm` | `backend.omatrust.org/api/public/controller-endpoint-confirm` | GET |
+| `/v1/controller-confirm`  | `backend.omatrust.org/api/public/controller-confirm` | GET |
+| `/v1/identity-resolve`    | `backend.omatrust.org/api/public/identity-resolve` | POST |
 
 Compatibility aliases:
 
@@ -35,6 +35,8 @@ Compatibility aliases:
 | `/v1/trust-policy` | `/v1/trust-anchors` |
 
 All routes also handle OPTIONS preflight with 204 + CORS headers.
+
+Upstream hosts above use the mainnet configuration. Testnet uses the `test.` prefix; devnet uses `dev.`. Explicit full URL and local domain overrides are used as provided.
 
 ## Adding a Route
 
@@ -59,10 +61,15 @@ export default async function handler(req: Request) {
 ## Local Development
 
 ```bash
+cp .env.example .env.local
 npx vercel dev
 ```
 
+`OMATRUST_ACTIVE_CHAIN` is required, including locally. Supported values are `omachain-mainnet`, `omachain-testnet`, and `omachain-devnet`. Missing, empty, or invalid values cause an explicit error when the upstream module initializes, including when domain overrides are configured.
+
 ## Testing
+
+Run `npm ci`, `npm run typecheck`, and `npm test`. The focused upstream tests run without network access.
 
 After starting the dev server (or against production), verify each route:
 
@@ -94,6 +101,8 @@ POST routes should return upstream validation errors (JSON with error messages),
 ## Deployment
 
 > **Vercel environment configuration and domain setup** are documented in the [Deployment Guide](https://github.com/oma3dao/omatrust-docs/blob/main/operations/deployment-rep-attestation.md) (Section 8).
+
+Set `OMATRUST_ACTIVE_CHAIN=omachain-mainnet` in Vercel Production and `OMATRUST_ACTIVE_CHAIN=omachain-testnet` for the test deployment (Preview or the separate test project, as applicable). Scope each value to the intended environment/branch. Redeploy after changing settings so the new deployment uses them. Check any `OMATRUST_*_DOMAIN` overrides: full URLs bypass chain prefixes and must point to the intended environment.
 
 Push to `main`. Vercel deploys automatically. Ensure `api.omatrust.org` is configured as a custom domain on the Vercel project.
 
